@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motion Capture Fixture</title>
+  <style>
+    :root { --mouse-x: 50%; --mouse-y: 50%; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 320vh; color: #f7f7f7; background: #101217; font: 16px/1.5 system-ui; }
+    .cursor { position: fixed; z-index: 10; left: var(--mouse-x); top: var(--mouse-y); width: 22px; height: 22px; pointer-events: none; border: 2px solid #7ef; border-radius: 50%; transform: translate(-50%, -50%); transition: width 120ms ease; }
+    .load { animation: enter 700ms cubic-bezier(.22, 1, .36, 1) both; }
+    @keyframes enter { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    .hero { min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at var(--mouse-x) var(--mouse-y), #28445e, transparent 30%); }
+    .card { position: relative; padding: 32px; border: 1px solid #556; border-radius: 24px; transition: transform 240ms ease, background 240ms ease; }
+    .card::after { content: "hovered"; position: absolute; inset: auto 20px 12px auto; opacity: 0; transform: translateY(8px); transition: 200ms ease; }
+    .card:hover { transform: scale(1.08) rotate(2deg); background: #293347; }
+    .card:hover::after { opacity: 1; transform: translateY(0); }
+    .sticky-zone { height: 140vh; }
+    .sticky { position: sticky; top: 20vh; margin: 0 auto; width: 220px; height: 220px; display: grid; place-items: center; background: #e85757; border-radius: 30px; transform: rotate(calc(var(--scroll-progress) * 180deg)) scale(calc(.7 + var(--scroll-progress) * .5)); }
+    .rail { margin: 20vh 10vw; display: flex; width: 80vw; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; }
+    .rail article { flex: 0 0 70vw; height: 220px; display: grid; place-items: center; background: #22304a; scroll-snap-align: center; }
+    button, summary { margin: 30px; padding: 16px 24px; border: 0; border-radius: 12px; background: #7ef; color: #101217; cursor: pointer; transition: transform 150ms ease, box-shadow 150ms ease; }
+    button:hover { transform: translateY(-5px); box-shadow: 0 12px 30px #55ddff66; }
+    button:focus-visible { outline: 4px solid #f7c948; }
+    #result { min-height: 40px; margin: 30px; }
+  </style>
+</head>
+<body>
+  <div class="cursor"></div>
+  <section class="hero"><div class="card load" tabindex="0">Pointer and hover target</div></section>
+  <section class="sticky-zone"><div class="sticky">Scroll linked</div></section>
+  <div class="rail"><article>One</article><article>Two</article><article>Three</article></div>
+  <details><summary>Open details</summary><p>Captured details state</p></details>
+  <button type="button" aria-controls="result">Load preview</button>
+  <div id="result"></div>
+  <script>
+    const root = document.documentElement;
+    addEventListener("pointermove", (event) => {
+      root.style.setProperty("--mouse-x", `${event.clientX}px`);
+      root.style.setProperty("--mouse-y", `${event.clientY}px`);
+    });
+    addEventListener("scroll", () => {
+      const progress = scrollY / Math.max(document.documentElement.scrollHeight - innerHeight, 1);
+      root.style.setProperty("--scroll-progress", progress.toFixed(4));
+    }, { passive: true });
+    document.querySelector("button").addEventListener("click", async () => {
+      const response = await fetch("/api/preview");
+      const data = await response.json();
+      document.querySelector("#result").textContent = data.message;
+    });
+  </script>
+</body>
+</html>
